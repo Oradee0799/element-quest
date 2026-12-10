@@ -115,6 +115,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .lg{display:flex;gap:6px;align-items:center;font-size:14px;flex-wrap:wrap}.lg span{width:14px;height:14px;border-radius:4px;display:inline-block;margin-left:8px}
 .dots{display:flex;gap:6px;justify-content:center;margin:14px 0 4px}.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--pri);width:22px;border-radius:9px}
 .cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.cmp div{background:var(--bg);border-radius:12px;padding:10px 6px;text-align:center}.cmp span{display:block;font-size:13px;color:var(--mut)}.cmp b{font-family:Kanit,sans-serif;font-size:24px;font-weight:600}
+.info{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px 16px;margin-top:18px}
+.irow{display:flex;gap:10px;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}.irow:last-child{border-bottom:0}.irow span{color:var(--mut);white-space:nowrap}.irow b{text-align:right}
+.howto{margin-top:18px}.howto h2{font-size:22px;margin-bottom:8px}.howto ol{margin:0;padding-left:22px;display:grid;gap:10px}.howto li{font-size:16px}.howto small{display:block;color:var(--mut);font-size:14px;margin-top:4px}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;color:var(--mut)}
 .cert{background:var(--card);border:2px solid var(--pri);border-radius:20px;padding:20px}
 .cert table{width:100%;border-collapse:collapse;margin:12px 0;font-size:16px}
 .cert td{padding:8px 4px;border-bottom:1px solid var(--line)}.cert td:last-child{text-align:right;white-space:nowrap}
@@ -228,7 +232,13 @@ const SETS=[];
 const gen=i=>i===0?null:[null,L2,L3,L4,L5][i]();
 
 function start(){
- app.innerHTML=HERO+`<form class="form" id="f"><div><label for="nm">ชื่อ-นามสกุล</label><input id="nm" required autocomplete="name" value="${esc(st.name)}"></div><div><label for="no">เลขที่ / รหัสนักศึกษา</label><input id="no" inputmode="numeric" value="${esc(st.no)}"></div><div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px"><div><label for="br">สาขา</label><select id="br" required><option value="">เลือกสาขา</option>${BR.map(b=>`<option ${b===st.branch?'selected':''}>${b}</option>`).join('')}</select></div><div><label for="rm">ห้อง</label><select id="rm" required><option value="">เลือก</option>${['1','2','3'].map(r=>`<option value="${r}" ${r===st.room?'selected':''}>ห้อง ${r}</option>`).join('')}</select></div></div><button class="btn">เริ่มภารกิจ</button><p class="note">แต่ละด่าน: ทดสอบก่อนเรียน → เรียนเนื้อหา → แบบฝึกหัดหลังเรียน</p></form>`;
+ app.innerHTML=HERO+`<div class="info"><div class="irow"><span>อาจารย์ผู้สอน</span><b>นางสาวอรดี พิลาโฮม</b></div><div class="irow"><span>รายวิชา</span><b>วิทยาศาสตร์พื้นฐานอาชีพ (20000-1301)</b></div><div class="irow"><span>เรื่อง</span><b>ตารางธาตุ</b></div></div>
+<div class="howto"><h2>วิธีเล่น</h2><ol>
+<li><b>กรอกข้อมูล</b> ชื่อ-นามสกุล เลขที่ สาขา และห้อง ด้านล่าง</li>
+<li><b>เล่นทีละด่าน 5 ด่าน</b> แต่ละด่านมี 3 ช่วง<div class="flow"><span class="badge pre">ทดสอบก่อนเรียน</span>→<span class="badge learn">เนื้อหา</span>→<span class="badge post">แบบฝึกหัดหลังเรียน</span></div><small>ช่วงทดสอบก่อนเรียนยังไม่เฉลย ทำตามที่คิดได้เลย</small></li>
+<li><b>เก็บดาว</b> ด่านละสูงสุด 3 ดาว ทำแบบฝึกหัดหลังเรียนจบแล้วด่านถัดไปจะเปิด</li>
+<li><b>จบภารกิจ</b> กดบันทึกเป็น PDF ส่งในห้องเรียน แล้วกดแสดงความคิดเห็นต่อเกม</li>
+</ol><p class="note">ใช้เวลาประมาณ 30–40 นาที</p></div><form class="form" id="f"><div><label for="nm">ชื่อ-นามสกุล</label><input id="nm" required autocomplete="name" value="${esc(st.name)}"></div><div><label for="no">เลขที่ / รหัสนักศึกษา</label><input id="no" inputmode="numeric" value="${esc(st.no)}"></div><div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px"><div><label for="br">สาขา</label><select id="br" required><option value="">เลือกสาขา</option>${BR.map(b=>`<option ${b===st.branch?'selected':''}>${b}</option>`).join('')}</select></div><div><label for="rm">ห้อง</label><select id="rm" required><option value="">เลือก</option>${['1','2','3'].map(r=>`<option value="${r}" ${r===st.room?'selected':''}>ห้อง ${r}</option>`).join('')}</select></div></div><button class="btn">เริ่มภารกิจ</button></form>`;
  document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();const n=document.getElementById('nm').value.trim(),b=document.getElementById('br').value,rm=document.getElementById('rm').value;if(!n||!b||!rm)return;st.room=rm;if(b!==st.branch)st.res[4]=undefined;st.name=n;st.no=document.getElementById('no').value.trim();st.branch=b;save();map()});
 }
 function map(){
