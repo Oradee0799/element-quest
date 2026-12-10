@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ภารกิจนักสืบธาตุ</title>
+<meta name="claude:search" content="เกมทบทวนเรื่องตารางธาตุบนมือถือ 5 ด่าน แต่ละด่านมีทดสอบก่อนเรียน เนื้อหาสั้น และแบบฝึกหัดหลังเรียนพร้อมเฉลย: จัดการ์ดแบบเมนเดเลเยฟ ถอดรหัสการจัดอิเล็กตรอน แยกโลหะ อโลหะ กึ่งโลหะ ทายประจุไอออน และหาธาตุในงานแต่ละสาขาอาชีพ ได้บัตรสรุปผลเทียบคะแนนก่อนและหลังเรียน บันทึกเป็น PDF ได้">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lively classroom game, clear and encouraging
+   IDEA: the periodic table itself; every card and button is an element tile
+   PICTURE: a mosaic periodic table on the start screen, then the game board
+   COLOUR and TYPE: ink navy ground lines, tile colours from the textbook (metal blue, metalloid green, nonmetal yellow), gold stars; Kanit titles, Sarabun body
+   LAYOUT: one phone-width column, map of 5 levels, one question per screen */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7fb,#0f1426);--card:light-dark(#fff,#1a2140);--ink:light-dark(#151a33,#eef0fa);--mut:light-dark(#5b6280,#a6acc8);--line:light-dark(#dde0ec,#2c355e);--pri:light-dark(#2a3a9c,#8ea0ff);--ok:#1f9d55;--bad:#e0464b;--gold:#f2b00a;--metal:#5b9be6;--md:#3fb07a;--nm:#f2c94c;--alk:#e2594f;--ae:#f2994a;--post:#a07ad9;--ng:#e98fc2}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Sarabun,"Noto Sans Thai",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Kanit,Sarabun,sans-serif;font-weight:600;line-height:1.15;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:14px;min-height:44px}
+.top .who{font-size:15px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-weight:600;white-space:nowrap}
+.star{color:var(--gold)}
+.mosaic{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:3px;margin:18px 0 22px}
+.mosaic i{aspect-ratio:1;border-radius:3px;animation:pop .5s backwards}
+@keyframes pop{from{transform:scale(.2);opacity:0}}
+.hero h1{font-size:clamp(34px,9vw,48px);color:var(--pri)}
+.hero p{color:var(--mut);margin:8px 0 0}
+.form{display:grid;gap:12px;margin-top:20px}
+.form label{font-weight:600;font-size:15px}
+.form input,.form select{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);min-height:48px}
+.btn{display:block;width:100%;min-height:52px;border-radius:14px;background:var(--pri);color:#fff;font-family:Kanit,sans-serif;font-size:19px;font-weight:500;padding:10px 16px;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+:root[data-theme=dark] .btn{color:#0f1426}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .btn{color:#0f1426}}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.btn.ghost{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.note{font-size:14px;color:var(--mut)}
+</style>
+<div class="wrap" id="app" aria-live="polite">
+  <div class="hero">
+    <div class="mosaic" id="mosaic" aria-hidden="true"></div>
+    <h1>ภารกิจนักสืบธาตุ</h1>
+    <p>5 ด่านทบทวนเรื่องตารางธาตุ เล่นบนมือถือได้เลย</p>
+  </div>
+</div>
+
+<style>
+.map{display:grid;gap:12px}
+.lv{display:grid;grid-template-columns:64px 1fr auto;gap:14px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:12px;text-align:left;width:100%;min-height:84px}
+.lv .n{width:64px;height:64px;border-radius:12px;display:grid;place-items:center;font-family:Kanit;font-size:26px;color:#fff}
+.lv h3{font-size:18px}.lv p{margin:2px 0 0;font-size:14px;color:var(--mut)}
+.lv.lock{opacity:.45;pointer-events:none}
+.stars{font-size:20px;letter-spacing:1px;white-space:nowrap}.stars .off{color:var(--line)}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:6px 0 16px}.bar b{display:block;height:100%;background:var(--pri);transition:width .3s}
+.q{background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:18px}
+.q h2{font-size:22px;margin-bottom:12px}
+.prompt{font-size:18px;margin:0 0 14px}
+.big{font-family:Kanit;font-size:clamp(28px,8vw,38px);text-align:center;margin:8px 0 14px;letter-spacing:1px}
+.tile{width:110px;margin:4px auto 16px;aspect-ratio:1;border-radius:16px;display:grid;place-items:center;align-content:center;color:#14182c;position:relative;box-shadow:inset 0 -6px 0 rgba(0,0,0,.12)}
+.tile small{position:absolute;top:8px;left:10px;font-size:14px;font-weight:600}
+.tile b{font-family:Kanit;font-size:44px;line-height:1}.tile span{font-size:14px;font-weight:600}
+.part{margin:12px 0}.part>div:first-child{font-weight:600;font-size:15px;margin-bottom:6px;color:var(--mut)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px}
+.opts.wide{grid-template-columns:1fr 1fr}
+.opt{min-height:52px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-weight:600;font-size:17px;padding:6px}
+.opt.sel{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 14%,var(--bg))}
+.opt.good{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--bg))}
+.opt.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 16%,var(--bg))}
+.opt.m{background:var(--metal);color:#10172e;border-color:transparent}.opt.d{background:var(--md);color:#10172e;border-color:transparent}.opt.x{background:var(--nm);color:#10172e;border-color:transparent}
+.opt.m.sel,.opt.d.sel,.opt.x.sel{outline:3px solid var(--ink);outline-offset:2px}
+.fb{margin-top:14px;border-radius:14px;padding:12px 14px;font-size:16px}
+.fb.ok{background:color-mix(in srgb,var(--ok) 16%,var(--card))}.fb.no{background:color-mix(in srgb,var(--bad) 14%,var(--card))}
+.fb strong{display:block;font-family:Kanit;font-weight:500;font-size:18px}
+.actions{margin-top:16px}
+.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+</style>
+<style>
+.deck{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.card1{width:92px;flex:none;aspect-ratio:1;border-radius:14px;background:var(--card);border:2px solid var(--pri);display:grid;place-items:center;align-content:center;box-shadow:0 6px 0 var(--line)}
+.card1 b{font-family:Kanit;font-size:34px;line-height:1}.card1 span{font-size:13px;color:var(--mut);text-align:center}
+.grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.grid7 .h{font-size:13px;text-align:center;font-weight:600;color:var(--mut);padding-bottom:2px}
+.cell{aspect-ratio:1;border-radius:8px;border:1.5px dashed var(--line);background:var(--bg);display:grid;place-items:center;font-family:Kanit;font-size:clamp(14px,4.4vw,20px);min-height:40px}
+.cell.f{border:0;color:#10172e;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
+.hand{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.hc{border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 2px;min-height:58px;line-height:1.15}
+.hc b{font-family:Kanit;font-size:20px;display:block}.hc span{font-size:11px;color:var(--mut)}
+.hc.on{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 16%,var(--bg));box-shadow:0 3px 0 var(--pri)}
+.cell.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--bg))}
+.cell.tip{border:2.5px solid var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--bg))}
+.cell.gap{border-color:var(--bad);color:var(--bad)}
+.badge{display:inline-block;font-family:Kanit,sans-serif;font-weight:500;font-size:14px;padding:4px 12px;border-radius:99px;color:#10172e}
+.badge.pre{background:var(--nm)}.badge.post{background:var(--md)}.badge.learn{background:var(--metal)}
+.lesson p{margin:0 0 12px}.lesson .note{font-size:14px}
+.ex{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0}.ex span{font-size:15px;color:var(--mut)}
+.mt{display:inline-grid;place-items:center;min-width:48px;height:48px;border-radius:10px;font-family:Kanit,sans-serif;font-weight:600;font-size:20px;color:#10172e;padding:0 6px}
+.ls{padding-left:22px;margin:0 0 12px}.ls li{margin-bottom:8px}
+.mini7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0}.mini7 div{background:var(--bg);border:1.5px solid var(--line);border-radius:8px;text-align:center;font-family:Kanit,sans-serif;padding:4px 0;line-height:1.1}.mini7 small{display:block;font:600 11px Sarabun,sans-serif;color:var(--mut)}
+.shell{display:flex;gap:10px;justify-content:center;margin:10px 0}.shell span{width:58px;height:58px;border-radius:50%;border:3px solid var(--metal);display:grid;place-items:center;font-family:Kanit,sans-serif;font-size:24px}.shell .o{border-color:var(--bad);color:var(--bad)}
+.c{text-align:center}
+.lt{width:100%;border-collapse:collapse;margin:6px 0 12px;font-size:16px}.lt th{background:var(--pri);color:#fff;text-align:left;padding:6px 8px;font-weight:600}.lt td{padding:6px 8px;border-bottom:1px solid var(--line)}
+:root[data-theme=dark] .lt th{color:#0f1426}
+.kc{border-radius:12px;padding:10px 12px;margin-bottom:10px;color:#10172e;font-size:16px}.kc.m{background:var(--metal)}.kc.d{background:var(--md)}.kc.x{background:var(--nm)}
+.st8{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;margin:8px 0}.st8 div{border-radius:6px;text-align:center;font-family:Kanit,sans-serif;font-size:15px;padding:6px 0;color:#10172e}.st8 .h{font-size:11px;color:var(--mut);padding:0}.st8 .e{background:transparent}
+.lg{display:flex;gap:6px;align-items:center;font-size:14px;flex-wrap:wrap}.lg span{width:14px;height:14px;border-radius:4px;display:inline-block;margin-left:8px}
+.dots{display:flex;gap:6px;justify-content:center;margin:14px 0 4px}.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--pri);width:22px;border-radius:9px}
+.cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.cmp div{background:var(--bg);border-radius:12px;padding:10px 6px;text-align:center}.cmp span{display:block;font-size:13px;color:var(--mut)}.cmp b{font-family:Kanit,sans-serif;font-size:24px;font-weight:600}
+.cert{background:var(--card);border:2px solid var(--pri);border-radius:20px;padding:20px}
+.cert table{width:100%;border-collapse:collapse;margin:12px 0;font-size:16px}
+.cert td{padding:8px 4px;border-bottom:1px solid var(--line)}.cert td:last-child{text-align:right;white-space:nowrap}
+.total{font-family:Kanit;font-size:44px;color:var(--pri);line-height:1}
+</style>
+
+<script>
+{
+const C={alk:'var(--alk)',ae:'var(--ae)',tr:'var(--metal)',post:'var(--post)',md:'var(--md)',nm:'var(--nm)',ng:'var(--ng)'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const app=document.getElementById('app');let HERO='';
+
+/* hero mosaic */
+const MD=['2-13','3-14','4-14','4-15','5-15','5-16','6-17'],NM=['1-1','2-14','2-15','2-16','2-17','3-15','3-16','3-17','4-16','4-17','5-17'];
+function cat(p,g){const k=p+'-'+g;if(g===18)return'ng';if(MD.includes(k))return'md';if(NM.includes(k))return'nm';if(g===1)return'alk';if(g===2)return'ae';if(g<13)return'tr';return'post'}
+const mos=document.getElementById('mosaic');let mh='',d=0;
+for(let p=1;p<=7;p++)for(let g=1;g<=18;g++){const on=p===1?(g===1||g===18):p<=3?(g<=2||g>=13):true;mh+=on?`<i style="background:${C[cat(p,g)]};animation-delay:${(d++)*8}ms"></i>`:'<i style="visibility:hidden"></i>'}
+mos.innerHTML=mh;HERO=app.innerHTML;
+
+/* data */
+const BR=['ช่างไฟฟ้า','ช่างยนต์','โลจิสติกส์','เทคโนโลยีธุรกิจดิจิทัล','การบัญชี','การตลาด','การโรงแรม'];
+const TYPE={M:'โลหะ',D:'กึ่งโลหะ',X:'อโลหะ'};
+const EL={Cu:['ทองแดง',29,'M','คาบ 4 หมู่ IB (ธาตุแทรนซิชัน)'],W:['ทังสเตน',74,'M','คาบ 6 หมู่ VIB (ธาตุแทรนซิชัน)'],Si:['ซิลิคอน',14,'D','คาบ 3 หมู่ IVA'],Sn:['ดีบุก',50,'M','คาบ 5 หมู่ IVA'],Pb:['ตะกั่ว',82,'M','คาบ 6 หมู่ IVA'],Al:['อะลูมิเนียม',13,'M','คาบ 3 หมู่ IIIA'],Cr:['โครเมียม',24,'M','คาบ 4 หมู่ VIB (ธาตุแทรนซิชัน)'],Pt:['แพลทินัม',78,'M','คาบ 6 หมู่ VIIIB (ธาตุแทรนซิชัน)'],Fe:['เหล็ก',26,'M','คาบ 4 หมู่ VIIIB (ธาตุแทรนซิชัน)'],Li:['ลิเทียม',3,'M','คาบ 2 หมู่ IA'],Au:['ทองคำ',79,'M','คาบ 6 หมู่ IB (ธาตุแทรนซิชัน)'],In:['อินเดียม',49,'M','คาบ 5 หมู่ IIIA'],Ag:['เงิน',47,'M','คาบ 5 หมู่ IB (ธาตุแทรนซิชัน)'],Zn:['สังกะสี',30,'M','คาบ 4 หมู่ IIB (ธาตุแทรนซิชัน)'],Cl:['คลอรีน',17,'X','คาบ 3 หมู่ VIIA'],Na:['โซเดียม',11,'M','คาบ 3 หมู่ IA'],O:['ออกซิเจน',8,'X','คาบ 2 หมู่ VIA'],S:['กำมะถัน',16,'X','คาบ 3 หมู่ VIA'],N:['ไนโตรเจน',7,'X','คาบ 2 หมู่ VA'],C:['คาร์บอน',6,'X','คาบ 2 หมู่ IVA'],B:['โบรอน',5,'D','คาบ 2 หมู่ IIIA'],Ge:['เจอร์เมเนียม',32,'D','คาบ 4 หมู่ IVA'],As:['สารหนู',33,'D','คาบ 4 หมู่ VA'],Mg:['แมกนีเซียม',12,'M','คาบ 3 หมู่ IIA'],Ca:['แคลเซียม',20,'M','คาบ 4 หมู่ IIA'],K:['โพแทสเซียม',19,'M','คาบ 4 หมู่ IA'],F:['ฟลูออรีน',9,'X','คาบ 2 หมู่ VIIA'],Hg:['ปรอท',80,'M','คาบ 6 หมู่ IIB'],P:['ฟอสฟอรัส',15,'X','คาบ 3 หมู่ VA'],Be:['เบริลเลียม',4,'M','คาบ 2 หมู่ IIA']};
+const tcol=t=>t==='M'?'var(--metal)':t==='D'?'var(--md)':'var(--nm)';
+const tile=s=>`<div class="tile" style="background:${tcol(EL[s][2])}"><small>${EL[s][1]}</small><b>${s}</b><span>${EL[s][0]}</span></div>`;
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const GR=['IA','IIA','IIIA','IVA','VA','VIA','VIIA','VIIIA'];
+
+/* level 1: Mendeleev cards (row 0-2, col by charge) */
+const CH=['+1','+2','+3','±4','−3','−2','−1'];
+const CARDS=[['Li',6.9,0,0],['Be',9.0,0,1],['B',10.8,0,2],['C',12.0,0,3],['N',14.0,0,4],['O',16.0,0,5],['F',19.0,0,6],['Na',23.0,1,0],['Mg',24.3,1,1],['Al',27.0,1,2],['P',31.0,1,4],['S',32.1,1,5],['Cl',35.5,1,6],['K',39.1,2,0],['Ca',40.1,2,1]];
+const L1X=[
+ {parts:[{label:'ช่องว่างใต้ C ควรเป็นธาตุที่มีมวลอะตอมประมาณเท่าใด',opts:['20','28','35','45'],ans:'28'}],ex:'ช่องนี้อยู่ระหว่าง Al (27.0) กับ P (31.0) จึงควรมีมวลประมาณ 28 คือ Si (28.1) เมนเดเลเยฟเว้นช่องแบบนี้ไว้และทำนายธาตุที่ยังไม่ค้นพบได้ถูก',pre:'<p class="prompt">ตารางของคุณมีช่องว่างอยู่ 1 ช่อง</p>'},
+ {parts:[{label:'Ar มีมวล 39.9 มากกว่า K (39.1) ถ้าเรียงตามมวล Ar จะตกไปอยู่แถวโลหะ ตารางธาตุปัจจุบันแก้ปัญหานี้โดยเรียงตามอะไร',opts:['มวลอะตอม','เลขอะตอม','จำนวนนิวตรอน','ความหนาแน่น'],ans:'เลขอะตอม'}],ex:'โมสลีย์ (ค.ศ. 1913) พบว่าเรียงตามเลขอะตอมแม่นยำกว่า Ar มีเลขอะตอม 18 จึงมาก่อน K ที่มีเลขอะตอม 19'}
+];
+/* level 2 */
+const CFG=[['Na','2, 8, 1',3,0],['Mg','2, 8, 2',3,1],['Al','2, 8, 3',3,2],['P','2, 8, 5',3,4],['Se','2, 8, 18, 6',4,5,34],['K','2, 8, 8, 1',4,0],['Sr','2, 8, 18, 8, 2',5,1,38],['Br','2, 8, 18, 7',4,6,35],['O','2, 6',2,5],['Ca','2, 8, 8, 2',4,1],['Ne','2, 8',2,7,10]];
+function L2(){return shuf(CFG).slice(0,6).map(([s,c,p,g,z])=>({pre:`<p class="prompt">ธาตุ <b>${s}</b>${z?` (เลขอะตอม ${z})`:''} มีการจัดอิเล็กตรอน</p><div class="big">${c}</div>`,parts:[{label:'อยู่คาบที่',opts:['1','2','3','4','5','6','7'],ans:String(p)},{label:'อยู่หมู่',opts:GR,ans:GR[g]}],ex:`มี ${c.split(',').length} ชั้น → คาบ ${p} · ชั้นนอกสุดมี ${c.split(',').pop().trim()} อิเล็กตรอน → หมู่ ${GR[g]}`}))}
+/* level 3 */
+const L3P=['Fe','Cu','Na','Al','Au','Hg','O','Cl','S','N','C','Si','B','Ge','As'];
+const L3EX={M:'อยู่ด้านซ้ายของเส้นขั้นบันได แข็งแรง นำไฟฟ้าและความร้อนได้ดี',D:'อยู่ติดเส้นขั้นบันได มีสมบัติทั้งโลหะและอโลหะ',X:'อยู่ด้านขวาของเส้นขั้นบันได มักไม่นำไฟฟ้า'};
+function L3(){return shuf(L3P).slice(0,10).map(s=>({pre:tile(s).replace(/background:[^"]+/,'background:var(--card);border:2px solid var(--pri);color:var(--ink)'),colorBtns:1,parts:[{label:`${EL[s][0]} (${s}) เป็นธาตุประเภทใด`,opts:['โลหะ','กึ่งโลหะ','อโลหะ'],ans:TYPE[EL[s][2]]}],ex:`${s} เป็น${TYPE[EL[s][2]]} ${EL[s][3]} ${L3EX[EL[s][2]]}`}))}
+/* level 4 */
+const ION=[['Na',1,1],['K',1,1],['Mg',2,2],['Ca',2,2],['Al',3,3],['O',6,-2],['S',6,-2],['F',7,-1],['Cl',7,-1],['N',5,-3]];
+const sg=n=>n>0?'+'+n:'−'+(-n);
+function L4(){return shuf(ION).slice(0,6).map(([s,v,q])=>({pre:tile(s),parts:[{label:`${s} อยู่หมู่ ${GR[v-1]} มีอิเล็กตรอนชั้นนอก ${v} ตัว จะเกิดไอออนประจุเท่าใด`,opts:['+1','+2','+3','−1','−2','−3'],ans:sg(q)}],ex:q>0?`${s} เป็นโลหะ อิเล็กตรอนชั้นนอกน้อย จึงให้ ${q} อิเล็กตรอน → ประจุ ${sg(q)}`:`${s} เป็นอโลหะ มีอิเล็กตรอนชั้นนอก ${v} ตัว จึงรับเพิ่ม ${-q} ตัวให้ครบ 8 → ประจุ ${sg(q)}`}))}
+/* level 5 by branch */
+const JOB={
+ 'ช่างไฟฟ้า':[['สายไฟในบ้าน','Cu','นำไฟฟ้าได้ดีมาก ดัดงอง่าย ราคาไม่แพงเท่าเงิน'],['ไส้หลอดไฟแบบไส้','W','จุดหลอมเหลวสูงมาก ทนความร้อนได้ดี'],['แผงโซลาร์เซลล์','Si','เป็นสารกึ่งตัวนำ แปลงแสงเป็นไฟฟ้าได้'],['ตะกั่วบัดกรีแบบไร้สารตะกั่ว','Sn','จุดหลอมเหลวต่ำ หลอมเชื่อมสายไฟได้ง่าย']],
+ 'ช่างยนต์':[['แบตเตอรี่รถยนต์ (ตะกั่ว-กรด)','Pb','แผ่นขั้วไฟฟ้าทำจากตะกั่วและสารประกอบของตะกั่ว'],['ล้อแม็ก','Al','เป็นโลหะน้ำหนักเบา ผสมเป็นโลหะผสมที่แข็งแรง'],['ชิ้นส่วนชุบเงากันสนิม','Cr','ชุบผิวให้เงาและป้องกันการกัดกร่อน'],['เครื่องฟอกไอเสีย','Pt','เป็นตัวเร่งปฏิกิริยาเปลี่ยนแก๊สพิษให้เป็นพิษน้อยลง']],
+ 'โลจิสติกส์':[['ตู้คอนเทนเนอร์','Fe','ทำจากเหล็กกล้า แข็งแรง รับน้ำหนักได้มาก'],['แบตเตอรี่รถยกไฟฟ้าแบบลิเทียมไอออน','Li','เป็นโลหะเบามาก เก็บพลังงานได้มากต่อน้ำหนัก'],['เสาอากาศในป้าย RFID','Cu','นำไฟฟ้าได้ดี รับส่งสัญญาณวิทยุได้'],['ชิปในป้าย RFID','Si','เป็นสารกึ่งตัวนำ ใช้ทำวงจรอิเล็กทรอนิกส์']],
+ 'เทคโนโลยีธุรกิจดิจิทัล':[['แบตเตอรี่โทรศัพท์มือถือ','Li','โลหะเบามาก เก็บประจุไฟฟ้าได้ดี'],['ชิปประมวลผล','Si','สารกึ่งตัวนำ เป็นหัวใจของอุปกรณ์อิเล็กทรอนิกส์'],['ขาสัมผัสคอนเนกเตอร์ชุบสีทอง','Au','นำไฟฟ้าดีและไม่เกิดสนิม'],['ชั้นนำไฟฟ้าโปร่งใสในจอสัมผัส','In','ใช้ทำอินเดียมทินออกไซด์ ที่นำไฟฟ้าได้แต่โปร่งแสง']],
+ 'การบัญชี':[['สร้อยทองคำ','Au','ไม่หมอง ไม่เป็นสนิม มีมูลค่าสูง'],['เครื่องประดับเงิน','Ag','เงาสวย นำไฟฟ้าดีที่สุดในบรรดาโลหะ'],['ถ่านไฟฉายอัลคาไลน์ของเครื่องคิดเลข','Zn','ใช้เป็นขั้วลบของถ่านไฟฉาย'],['คลิปหนีบกระดาษ','Fe','ทำจากลวดเหล็ก แข็งแรง ราคาถูก']],
+ 'การโรงแรม':[['ช้อนส้อมสแตนเลส ธาตุที่ทำให้ไม่เป็นสนิม','Cr','โครเมียมสร้างชั้นออกไซด์บาง ๆ ป้องกันสนิม'],['สารฆ่าเชื้อในสระว่ายน้ำ','Cl','อโลหะที่ทำปฏิกิริยาได้ดี ฆ่าเชื้อโรคได้'],['ธาตุโลหะในเกลือแกง (NaCl)','Na','โลหะหมู่ IA ที่รวมกับคลอรีนเป็นเกลือ'],['ฟอยล์ห่ออาหาร','Al','บางเบา ตีแผ่ได้ สะท้อนความร้อน']]
+};
+JOB['การตลาด']=JOB['การบัญชี'];
+const POOL=['Cu','W','Si','Sn','Pb','Al','Cr','Pt','Fe','Li','Au','In','Ag','Zn','Cl','Na'];
+function L5(){return JOB[st.branch].map(([o,s,why])=>{const opts=shuf([s,...shuf(POOL.filter(x=>x!==s)).slice(0,3)]);return{pre:`<p class="prompt">วัตถุ: <b>${o}</b></p>`,parts:[{label:'ธาตุหลักที่เกี่ยวข้องคือ',opts,ans:s}],ex:`${s} (${EL[s][0]}) ${why} · เป็น${TYPE[EL[s][2]]} ${EL[s][3]}`}})}
+
+const LV=[
+ {t:'การ์ดเมนเดเลเยฟ',d:'จัดการ์ดธาตุเป็นตารางเอง',c:'var(--alk)'},
+ {t:'ถอดรหัสอิเล็กตรอน',d:'หาคาบและหมู่จากการจัดอิเล็กตรอน',c:'var(--metal)'},
+ {t:'แผนที่ธาตุ',d:'แยกโลหะ กึ่งโลหะ อโลหะ',c:'var(--md)'},
+ {t:'ใครให้ ใครรับ',d:'ทายประจุไอออนจากตำแหน่งในตาราง',c:'var(--post)'},
+ {t:'ธาตุในงานของฉัน',d:'ธาตุในอุปกรณ์ของสาขาอาชีพ',c:'var(--ae)'}
+];
+const MAXT=[17,6,10,6,4];
+
+/* lesson pages per level */
+const T=s=>`<span class="mt" style="background:${tcol(EL[s]?EL[s][2]:'M')}">${s}</span>`;
+const LESSON=[
+ [
+  {h:'เมนเดเลเยฟ ค.ศ. 1869',b:`<p>ดมิทรี เมนเดเลเยฟ เรียงธาตุตาม <b>มวลอะตอม</b> จากน้อยไปมาก แล้วสังเกตว่าธาตุที่สมบัติคล้ายกัน ปรากฏซ้ำเป็นช่วง ๆ เรียกว่า <b>กฎพิริออดิก</b></p><div class="ex">${T('Li')}${T('Na')}${T('K')}<span>ประจุ +1 เหมือนกัน → อยู่แนวตั้งเดียวกัน</span></div>`},
+  {h:'วิธีจัดการ์ดให้ถูก',b:`<ol class="ls"><li>ดู <b>ประจุ</b> เลือกแนวตั้ง ธาตุประจุเท่ากันอยู่แนวเดียวกัน</li><li>ในแนวตั้งเดียวกัน <b>มวลน้อยอยู่บน</b> มวลมากอยู่ล่าง</li><li>ในแถวเดียวกัน มวลเพิ่มจากซ้ายไปขวา</li></ol><div class="mini7">${[['Li','6.9'],['Be','9.0'],['B','10.8'],['C','12.0'],['N','14.0'],['O','16.0'],['F','19.0']].map(([s,m])=>`<div>${s}<small>${m}</small></div>`).join('')}</div><p class="note">แถวบนสุด: มวลเพิ่มจากซ้ายไปขวา</p>`},
+  {h:'เว้นช่องว่าง ทำนายธาตุใหม่',b:`<p>ถ้าไม่มีธาตุที่เข้าช่อง เมนเดเลเยฟจะ <b>เว้นช่องว่าง</b> ไว้ แล้วทำนายสมบัติของธาตุที่ยังไม่ค้นพบ</p><p>ต่อมามีการค้นพบธาตุที่สมบัติตรงกับที่เขาทำนาย เช่น เจอร์เมเนียม (Ge) ตารางของเขาจึงได้รับการยอมรับ</p>`},
+  {h:'โมสลีย์ ค.ศ. 1913',b:`<p>ถ้าเรียงตามมวล Ar (39.9) จะมาหลัง K (39.1) ทำให้ Ar ไปอยู่แถวโลหะ ซึ่งผิด</p><div class="ex">${T('Ar')}<span>เลขอะตอม 18</span>${T('K')}<span>เลขอะตอม 19</span></div><p>โมสลีย์พบว่าเรียงตาม <b>เลขอะตอม</b> แม่นยำกว่า ตารางธาตุปัจจุบันจึงเรียงตามเลขอะตอม</p>`}
+ ],
+ [
+  {h:'คาบ = จำนวนชั้นอิเล็กตรอน',b:`<p>นับว่าการจัดอิเล็กตรอนมีกี่ตัวเลข ก็คือกี่ชั้น และเท่ากับเลข <b>คาบ</b></p><div class="shell"><span>2</span><span>8</span><span class="o">1</span></div><p class="c">Na มี 3 ชั้น → <b>คาบ 3</b></p>`},
+  {h:'หมู่ A = อิเล็กตรอนชั้นนอกสุด',b:`<p>ตัวเลขตัว <b>สุดท้าย</b> คืออิเล็กตรอนชั้นนอกสุด (เวเลนซ์อิเล็กตรอน) เท่ากับเลข <b>หมู่</b></p><table class="lt"><tr><th>ธาตุ</th><th>จัดอิเล็กตรอน</th><th>คาบ</th><th>หมู่</th></tr><tr><td>Na</td><td>2, 8, <b>1</b></td><td>3</td><td>IA</td></tr><tr><td>Cl</td><td>2, 8, <b>7</b></td><td>3</td><td>VIIA</td></tr><tr><td>Ar</td><td>2, 8, <b>8</b></td><td>3</td><td>VIIIA</td></tr></table>`},
+  {h:'ลองคิดตาม',b:`<p><b>Mg</b> = 2, 8, 2 → มี 3 ชั้น คาบ 3 · ชั้นนอก 2 → หมู่ IIA</p><p><b>Se</b> = 2, 8, 18, 6 → มี 4 ชั้น คาบ 4 · ชั้นนอก 6 → หมู่ VIA</p><p class="note">วิธีนี้ใช้กับธาตุหมู่ A เท่านั้น ธาตุแทรนซิชัน (หมู่ B) ให้ดูตำแหน่งในตาราง</p>`}
+ ],
+ [
+  {h:'เส้นขั้นบันได',b:`<p>เส้นขั้นบันได แบ่งธาตุเป็น 3 ประเภท ดูจากตำแหน่ง</p><div id="stair"></div><p class="note">แสดงเฉพาะหมู่ A · ธาตุแทรนซิชันตรงกลางตารางเป็นโลหะทั้งหมด</p>`},
+  {h:'สมบัติของแต่ละประเภท',b:`<div class="kc m"><b>โลหะ</b> อยู่ซ้ายของเส้น แข็งแรง มันวาว นำไฟฟ้าและความร้อนดี เช่น Fe, Cu, Al, Na</div><div class="kc d"><b>กึ่งโลหะ</b> อยู่ติดเส้น มีสมบัติทั้งโลหะและอโลหะ ได้แก่ B, Si, Ge, As, Sb, Te, At</div><div class="kc x"><b>อโลหะ</b> อยู่ขวาของเส้น ส่วนใหญ่ไม่นำไฟฟ้า หลายตัวเป็นแก๊ส เช่น O, N, Cl, S, C</div>`},
+  {h:'ข้อควรจำ',b:`<ul class="ls"><li>H อยู่ฝั่งซ้าย แต่เป็น <b>อโลหะ</b></li><li>Hg (ปรอท) เป็นโลหะที่เป็นของเหลว</li><li>Si เป็นกึ่งโลหะ ใช้ทำชิปและแผงโซลาร์ เพราะเป็นสารกึ่งตัวนำ</li></ul>`}
+ ],
+ [
+  {h:'ทำไมธาตุถึงให้หรือรับอิเล็กตรอน',b:`<p>ธาตุอยากมีอิเล็กตรอนชั้นนอก <b>8 ตัว</b> เหมือนแก๊สเฉื่อย</p><div class="kc m"><b>โลหะ (ซ้าย)</b> ชั้นนอกมีน้อย → <b>ให้</b> อิเล็กตรอน → ประจุ <b>บวก</b></div><div class="kc x"><b>อโลหะ (ขวา)</b> ชั้นนอกมีมาก → <b>รับ</b> อิเล็กตรอนให้ครบ 8 → ประจุ <b>ลบ</b></div>`},
+  {h:'หมู่บอกประจุ',b:`<table class="lt"><tr><th>หมู่</th><th>ชั้นนอก</th><th>ประจุ</th></tr><tr><td>IA</td><td>1</td><td>+1</td></tr><tr><td>IIA</td><td>2</td><td>+2</td></tr><tr><td>IIIA</td><td>3</td><td>+3</td></tr><tr><td>VA</td><td>5</td><td>−3</td></tr><tr><td>VIA</td><td>6</td><td>−2</td></tr><tr><td>VIIA</td><td>7</td><td>−1</td></tr></table><p class="note">หมู่ VIIIA ครบ 8 แล้ว ไม่ค่อยเกิดไอออน</p>`},
+  {h:'ตัวอย่าง',b:`<div class="ex">${T('Na')}<span>ให้ 1 → Na⁺</span>${T('Cl')}<span>รับ 1 → Cl⁻</span></div><p>Na⁺ กับ Cl⁻ ดึงดูดกันเป็น <b>NaCl</b> (เกลือแกง)</p><div class="ex">${T('Mg')}<span>ให้ 2 → Mg²⁺</span>${T('O')}<span>รับ 2 → O²⁻</span></div><p>รวมกันเป็น <b>MgO</b></p>`}
+ ],
+ [
+  {h:'ธาตุแทรนซิชันกับการใช้งาน',b:`<table class="lt"><tr><th>ธาตุ</th><th>ใช้ทำ</th></tr><tr><td>Cr โครเมียม</td><td>ชุบกันสนิม สเตนเลส</td></tr><tr><td>Fe เหล็ก</td><td>เครื่องมือ โครงสร้าง ตู้คอนเทนเนอร์</td></tr><tr><td>Cu ทองแดง</td><td>สายไฟ อิเล็กทรอนิกส์</td></tr><tr><td>Zn สังกะสี</td><td>ชุบกันสนิม ถ่านไฟฉาย</td></tr><tr><td>Ag, Au</td><td>เครื่องประดับ ขาคอนเนกเตอร์</td></tr><tr><td>W ทังสเตน</td><td>ไส้หลอดไฟ</td></tr><tr><td>Pt แพลทินัม</td><td>ตัวเร่งในเครื่องฟอกไอเสีย</td></tr></table>`},
+  {h:'ธาตุหมู่ A ที่พบในงาน',b:`<table class="lt"><tr><th>ธาตุ</th><th>ใช้ทำ</th></tr><tr><td>Li ลิเทียม</td><td>แบตเตอรี่มือถือ รถไฟฟ้า</td></tr><tr><td>Na, Cl</td><td>เกลือแกง · Cl ฆ่าเชื้อในสระ</td></tr><tr><td>Al อะลูมิเนียม</td><td>ล้อแม็ก ฟอยล์ (เบา)</td></tr><tr><td>Si ซิลิคอน</td><td>ชิป แผงโซลาร์</td></tr><tr><td>Sn ดีบุก</td><td>ตะกั่วบัดกรี</td></tr><tr><td>Pb ตะกั่ว</td><td>แบตเตอรี่รถยนต์</td></tr><tr><td>In อินเดียม</td><td>จอสัมผัส</td></tr></table>`},
+  {h:'เลือกธาตุจากสมบัติที่งานต้องการ',b:`<ul class="ls"><li>ต้อง <b>นำไฟฟ้า</b> → Cu, Au, Ag</li><li>ต้อง <b>ไม่เป็นสนิม</b> → Cr, Au</li><li>ต้อง <b>เบา</b> → Al, Li</li><li>ต้อง <b>ทนร้อนมาก</b> → W</li><li>ต้องเป็น <b>สารกึ่งตัวนำ</b> → Si</li></ul>`}
+ ]
+];
+
+/* state */
+let st={name:'',no:'',branch:'',room:'',res:[]};
+try{const s=JSON.parse(localStorage.getItem('elq2')||'null');if(s&&s.res)st=s}catch(e){}
+const save=()=>{try{localStorage.setItem('elq2',JSON.stringify(st))}catch(e){}};
+const pct=r=>r?r.g/r.t:0;
+const starsOf=e=>{const r=e&&e.post;return !r?0:pct(r)>=.9?3:pct(r)>=.7?2:pct(r)>=.5?1:0};
+const starHTML=n=>`<span class="stars">${[0,1,2].map(i=>`<span class="${i<n?'star':'off'}">★</span>`).join('')}</span>`;
+const totalStars=()=>st.res.reduce((a,r)=>a+starsOf(r),0);
+const sum=k=>st.res.reduce((a,r)=>a+(r&&r[k]?r[k].g:0),0);
+const top=()=>`<div class="top"><span class="who">${esc(st.name)} · ${esc(st.branch)} ห้อง ${esc(st.room||'-')}</span><span class="pill"><span class="star">★</span> ${totalStars()}/15</span></div>`;
+const SETS=[];
+const gen=i=>i===0?null:[null,L2,L3,L4,L5][i]();
+
+function start(){
+ app.innerHTML=HERO+`<form class="form" id="f"><div><label for="nm">ชื่อ-นามสกุล</label><input id="nm" required autocomplete="name" value="${esc(st.name)}"></div><div><label for="no">เลขที่ / รหัสนักศึกษา</label><input id="no" inputmode="numeric" value="${esc(st.no)}"></div><div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px"><div><label for="br">สาขา</label><select id="br" required><option value="">เลือกสาขา</option>${BR.map(b=>`<option ${b===st.branch?'selected':''}>${b}</option>`).join('')}</select></div><div><label for="rm">ห้อง</label><select id="rm" required><option value="">เลือก</option>${['1','2','3'].map(r=>`<option value="${r}" ${r===st.room?'selected':''}>ห้อง ${r}</option>`).join('')}</select></div></div><button class="btn">เริ่มภารกิจ</button><p class="note">แต่ละด่าน: ทดสอบก่อนเรียน → เรียนเนื้อหา → แบบฝึกหัดหลังเรียน</p></form>`;
+ document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();const n=document.getElementById('nm').value.trim(),b=document.getElementById('br').value,rm=document.getElementById('rm').value;if(!n||!b||!rm)return;st.room=rm;if(b!==st.branch)st.res[4]=undefined;st.name=n;st.no=document.getElementById('no').value.trim();st.branch=b;save();map()});
+}
+function map(){
+ const done=st.res.filter(r=>r&&r.post).length;
+ app.innerHTML=top()+`<h2 style="font-size:26px;margin-bottom:4px">แผนที่ภารกิจ</h2><p class="note" style="margin:0 0 14px">แต่ละด่านมี 3 ช่วง: ทดสอบก่อนเรียน → เนื้อหา → แบบฝึกหัดหลังเรียน ทำหลังเรียนจบแล้วด่านถัดไปจะเปิด</p><div class="map">${LV.map((l,i)=>{const r=st.res[i],lock=i>0&&!(st.res[i-1]&&st.res[i-1].post);
+  const sub=r&&r.post?`ก่อน ${r.pre?r.pre.g:'-'}/${MAXT[i]} → หลัง ${r.post.g}/${r.post.t}`:r&&r.pre?`ก่อนเรียน ${r.pre.g}/${r.pre.t} · ต่อด้วยเนื้อหา`:l.d;
+  return`<button class="lv ${lock?'lock':''}" data-i="${i}"><span class="n" style="background:${l.c}">${i+1}</span><span><h3>${l.t}</h3><p>${sub}</p></span>${starHTML(starsOf(r))}</button>`}).join('')}</div><div class="actions" style="display:grid;gap:10px">${done===5?'<button class="btn" id="sum">ดูบัตรสรุปผล</button>':''}<button class="btn ghost" id="ed">แก้ชื่อ สาขา หรือห้อง</button><button class="btn ghost" id="nw">ผู้เล่นคนใหม่ (ล้างคะแนนในเครื่องนี้)</button></div><div id="cf"></div>`;
+ document.getElementById('nw').onclick=()=>{document.getElementById('cf').innerHTML=`<div class="fb no"><strong>ล้างคะแนนของ ${esc(st.name)}?</strong>ถ้ายังไม่ได้บันทึก PDF คะแนนจะหายไป<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="btn" id="yes" style="background:var(--bad)">ล้างเลย</button><button class="btn ghost" id="no">ยกเลิก</button></div></div>`;
+  document.getElementById('yes').onclick=()=>{st={name:'',no:'',branch:'',room:'',res:[]};save();start()};
+  document.getElementById('no').onclick=()=>{document.getElementById('cf').innerHTML=''};
+  document.getElementById('cf').scrollIntoView({block:'center'})};
+ app.querySelectorAll('.lv').forEach(b=>b.onclick=()=>enter(+b.dataset.i));
+ const s=document.getElementById('sum');if(s)s.onclick=summary;
+ document.getElementById('ed').onclick=start;
+ scrollTo(0,0);
+}
+function enter(i){const r=st.res[i];
+ if(!r||!r.pre)intro(i);else lesson(i,0,!!r.post);
+}
+function intro(i){
+ app.innerHTML=top()+`<div class="q" style="text-align:center"><span class="badge pre">ทดสอบก่อนเรียน</span><h2 style="margin-top:12px">ด่าน ${i+1}: ${LV[i].t}</h2><p class="prompt">ลองทำดูก่อนตามที่คิด ยังไม่ต้องรู้คำตอบ ช่วงนี้จะยังไม่เฉลย</p><p class="note">คะแนนก่อนเรียนไม่มีผลกับดาว ใช้ดูว่าเรียนแล้วเก่งขึ้นเท่าไร</p><div class="actions"><button class="btn" id="go">เริ่มทดสอบ</button></div></div>`;
+ document.getElementById('go').onclick=()=>run(i,'pre');scrollTo(0,0);
+}
+function run(i,mode){
+ if(mode==='pre'||!SETS[i])SETS[i]=gen(i);
+ const set=i===0?null:shuf(SETS[i]);
+ i===0?lv1(mode):quiz(i,set,mode);
+}
+function finish(i,mode,g,t){
+ st.res[i]=st.res[i]||{};const r=st.res[i];
+ if(mode==='pre'){r.pre={g,t};save();
+  app.innerHTML=top()+`<div class="q" style="text-align:center"><span class="badge pre">จบทดสอบก่อนเรียน</span><h2 style="margin-top:12px">ด่าน ${i+1}: ${LV[i].t}</h2><div class="total" style="margin:14px 0">${g}/${t}</div><p class="note">ต่อไปเรียนเนื้อหาสั้น ๆ แล้วทำแบบฝึกหัดชุดเดิมอีกครั้งพร้อมเฉลย</p><div class="actions"><button class="btn" id="go">ไปเรียนเนื้อหา</button></div></div>`;
+  document.getElementById('go').onclick=()=>lesson(i,0,false);scrollTo(0,0);return}
+ if(!r.post||g/t>=r.post.g/r.post.t)r.post={g,t};save();
+ const n=starsOf({post:{g,t}}),pre=r.pre?r.pre.g:0,diff=g-pre;
+ app.innerHTML=top()+`<div class="q" style="text-align:center"><h2>จบด่าน ${i+1}: ${LV[i].t}</h2><div style="font-size:44px;margin:10px 0">${starHTML(n)}</div><div class="cmp"><div><span>ก่อนเรียน</span><b>${pre}/${t}</b></div><div><span>หลังเรียน</span><b>${g}/${t}</b></div><div><span>พัฒนาการ</span><b style="color:${diff>=0?'var(--ok)':'var(--bad)'}">${diff>=0?'+':''}${diff}</b></div></div><p class="note">${n===3?'ยอดเยี่ยม! นักสืบธาตุตัวจริง':n>=1?'ผ่านด่านแล้ว อ่านเนื้อหาซ้ำแล้วทำใหม่เพื่อเก็บ 3 ดาวได้':'ยังไม่ถึงครึ่ง ลองอ่านเนื้อหาอีกรอบแล้วทำใหม่'}</p><div class="actions" style="display:grid;gap:10px"><button class="btn" id="go">${i<4?'ไปด่านถัดไป':'ดูบัตรสรุปผล'}</button><button class="btn ghost" id="mp">กลับแผนที่</button></div></div>`;
+ document.getElementById('go').onclick=()=>i<4?enter(i+1):summary();
+ document.getElementById('mp').onclick=map;scrollTo(0,0);
+}
+
+/* lesson pages */
+function lesson(i,p,replay){
+ const pages=LESSON[i],pg=pages[p],last=p===pages.length-1;
+ app.innerHTML=top()+`<div class="q lesson"><span class="badge learn">เนื้อหา ด่าน ${i+1} · หน้า ${p+1}/${pages.length}</span><h2 style="margin-top:12px">${pg.h}</h2>${pg.b}<div class="dots">${pages.map((_,k)=>`<i class="${k===p?'on':''}"></i>`).join('')}</div><div class="actions" style="display:grid;grid-template-columns:${p?'1fr 2fr':'1fr'};gap:10px">${p?'<button class="btn ghost" id="bk">ย้อน</button>':''}<button class="btn" id="nx">${last?'เริ่มแบบฝึกหัดหลังเรียน':'หน้าถัดไป'}</button></div>${replay&&!last?'<button class="btn ghost" id="sk" style="margin-top:10px">ข้ามไปแบบฝึกหัด</button>':''}</div>`;
+ const bk=document.getElementById('bk');if(bk)bk.onclick=()=>lesson(i,p-1,replay);
+ document.getElementById('nx').onclick=()=>last?run(i,'post'):lesson(i,p+1,replay);
+ const sk=document.getElementById('sk');if(sk)sk.onclick=()=>run(i,'post');
+ const sd=document.getElementById('stair');if(sd)sd.innerHTML=stairTable();
+ scrollTo(0,0);
+}
+function stairTable(){
+ const R=[['H','','','','','','','He'],['Li','Be','B','C','N','O','F','Ne'],['Na','Mg','Al','Si','P','S','Cl','Ar'],['K','Ca','Ga','Ge','As','Se','Br','Kr'],['Rb','Sr','In','Sn','Sb','Te','I','Xe'],['Cs','Ba','Tl','Pb','Bi','Po','At','Rn']];
+ const MDs=['B','Si','Ge','As','Sb','Te','At'],NMs=['H','He','C','N','O','F','Ne','P','S','Cl','Ar','Se','Br','Kr','I','Xe','Rn'];
+ const k=s=>MDs.includes(s)?'var(--md)':NMs.includes(s)?'var(--nm)':'var(--metal)';
+ return`<div class="st8">${['IA','IIA','IIIA','IVA','VA','VIA','VIIA','VIIIA'].map(h=>`<div class="h">${h}</div>`).join('')}${R.flat().map(s=>s?`<div style="background:${k(s)}">${s}</div>`:'<div class="e"></div>').join('')}</div><div class="lg"><span style="background:var(--metal)"></span>โลหะ <span style="background:var(--md)"></span>กึ่งโลหะ <span style="background:var(--nm)"></span>อโลหะ</div>`;
+}
+
+/* generic quiz engine: pre = no feedback, post = feedback */
+function quiz(li,qs,mode,k=0,g=0,extra){
+ const q=qs[k],sel=q.parts.map(()=>null),pre=mode==='pre';
+ const head=extra?extra.head:`<div class="bar"><b style="width:${k/qs.length*100}%"></b></div>`;
+ app.innerHTML=top()+head+`<div class="q"><span class="badge ${pre?'pre':'post'}">${pre?'ทดสอบก่อนเรียน':'แบบฝึกหัดหลังเรียน'}</span><h2 style="margin-top:10px">ด่าน ${li+1} · ข้อ ${k+1}/${qs.length}</h2>${q.pre||''}${q.parts.map((p,pi)=>`<div class="part"><div>${p.label}</div><div class="opts ${p.opts.length===4&&p.opts[0].length>3?'wide':''}" data-p="${pi}">${p.opts.map(o=>`<button class="opt ${q.colorBtns?{'โลหะ':'m','กึ่งโลหะ':'d','อโลหะ':'x'}[o]:''}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`).join('')}<div id="fb"></div><div class="actions"><button class="btn" id="ck" disabled>${pre?(k<qs.length-1?'ข้อต่อไป':'ส่งคำตอบ'):'ตรวจคำตอบ'}</button></div></div>`;
+ const ck=document.getElementById('ck');let checked=false;
+ app.querySelectorAll('.opts').forEach(box=>box.addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b||checked)return;const pi=+box.dataset.p;box.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sel[pi]=b.dataset.v;ck.disabled=sel.some(v=>v===null)}));
+ const next=()=>k<qs.length-1?quiz(li,qs,mode,k+1,g,extra):extra?extra.done(g):finish(li,mode,g,qs.length);
+ ck.onclick=()=>{
+  if(pre){if(q.parts.every((p,pi)=>sel[pi]===p.ans))g++;next();return}
+  if(!checked){checked=true;let ok=true;
+   q.parts.forEach((p,pi)=>{const box=app.querySelector(`.opts[data-p="${pi}"]`);box.querySelectorAll('.opt').forEach(b=>{if(b.dataset.v===p.ans)b.classList.add('good');else if(b.dataset.v===sel[pi]){b.classList.add('no');ok=false}})});
+   if(ok)g++;
+   document.getElementById('fb').innerHTML=`<div class="fb ${ok?'ok':'no'}"><strong>${ok?'ถูกต้อง!':'ยังไม่ถูก'}</strong>${q.ex}</div>`;
+   ck.textContent=k<qs.length-1?'ข้อต่อไป':'จบด่าน';
+  }else next();
+ };
+ scrollTo(0,0);
+}
+
+/* level 1 board; pre = one tap per card, no hints */
+function lv1(mode){
+ const pre=mode==='pre',placed={},hand=shuf(CARDS),miss={},tries={};let sel=0,g=0;
+ const done=()=>Object.keys(placed).length;
+ function board(){return`<div class="grid7">${CH.map(c=>`<div class="h">${c}</div>`).join('')}${[0,1,2].map(r=>CH.map((_,c)=>{const p=placed[r+'-'+c];return p?`<div class="cell f ${p[2]&&!pre?'':''}" style="background:${tcol(EL[p[0]][2])}"><span style="line-height:1">${p[0]}<br><small style="font:600 10px Sarabun">${p[1].toFixed(1)}</small></span></div>`:`<button class="cell" data-r="${r}" data-c="${c}" aria-label="แถว ${r+1} ช่องประจุ ${CH[c]}"></button>`}).join('')).join('')}</div>`}
+ function draw(){
+  const left=hand.filter(c=>!c.done);
+  if(!left.length){quiz(0,L1X,mode,0,0,{head:`<div class="bar"><b style="width:85%"></b></div><div class="q" style="margin-bottom:12px">${board().replace(/<button class="cell" data-r="1" data-c="3"[^>]*><\/button>/,'<div class="cell gap">?</div>')}</div>`,done:x=>finish(0,mode,g+x,CARDS.length+2)});return}
+  if(!left.includes(hand[sel]))sel=hand.indexOf(left[0]);
+  const cd=hand[sel];
+  app.innerHTML=top()+`<div class="bar"><b style="width:${done()/CARDS.length*80}%"></b></div><div class="q"><span class="badge ${pre?'pre':'post'}">${pre?'ทดสอบก่อนเรียน':'แบบฝึกหัดหลังเรียน'}</span><h2 style="margin-top:10px">ด่าน 1 · การ์ดเมนเดเลเยฟ</h2><p class="note" style="margin:0 0 12px">${pre?'แตะเลือกการ์ด แล้วแตะช่องที่คิดว่าการ์ดควรอยู่ วางได้ใบละครั้งเดียว ถ้าผิด การ์ดจะย้ายไปช่องที่ถูกเอง':'แตะเลือกการ์ด แล้วแตะช่องที่การ์ดควรอยู่ ธาตุประจุเท่ากันอยู่แนวตั้งเดียวกัน ในแต่ละแนวตั้ง มวลน้อยอยู่บน และในแต่ละแถว มวลเพิ่มจากซ้ายไปขวา'}</p><div class="hand">${hand.map((c,i)=>c.done?'':`<button class="hc ${i===sel?'on':''}" data-i="${i}"><b>${c[0]}</b><span>${c[1].toFixed(1)}<br>${CH[c[3]]}</span></button>`).join('')}</div><p class="note" style="margin:10px 0 8px">วางแล้ว ${done()}/${CARDS.length} ใบ${pre?'':` · วางถูกครั้งแรก ${g} ใบ`} · กำลังวาง <b>${cd[0]}</b></p>${board()}<div id="hint" class="note" style="min-height:24px;margin-top:10px"></div></div>`;
+  app.querySelectorAll('.hc').forEach(b=>b.onclick=()=>{sel=+b.dataset.i;draw()});
+  app.querySelectorAll('button.cell').forEach(b=>b.onclick=()=>{
+   const id=cd[0],ok=+b.dataset.r===cd[2]&&+b.dataset.c===cd[3];
+   if(pre){if(ok)g++;placed[cd[2]+'-'+cd[3]]=[cd[0],cd[1]];cd.done=1;draw();return}
+   if(ok){if(!miss[id])g++;placed[cd[2]+'-'+cd[3]]=[cd[0],cd[1]];cd.done=1;draw()}
+   else{miss[id]=1;tries[id]=(tries[id]||0)+1;b.classList.remove('shake','no');void b.offsetWidth;b.classList.add('shake','no');
+    const h=document.getElementById('hint'),sameCol=+b.dataset.c===cd[3];
+    h.innerHTML=`<b style="color:var(--bad)">ยังไม่ใช่ช่องนี้</b> ${sameCol?`แนวตั้งถูกแล้ว ลองเทียบมวล ${cd[1].toFixed(1)} กับการ์ดประจุ ${CH[cd[3]]} ใบอื่น ใบที่เบากว่าอยู่แถวบน`:`การ์ดนี้ประจุ ${CH[cd[3]]} ต้องอยู่แนวตั้ง ${CH[cd[3]]}`}`;
+    if(tries[id]>=2){const t=app.querySelector(`button.cell[data-r="${cd[2]}"][data-c="${cd[3]}"]`);if(t)t.classList.add('tip')}}
+  });
+ }
+ hand.forEach(c=>delete c.done);
+ draw();scrollTo(0,0);
+}
+
+/* summary */
+function summary(){
+ const pre=sum('pre'),post=sum('post'),t=MAXT.reduce((a,b)=>a+b,0);
+ const now=new Date(),dt=now.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'})+' '+now.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+ const cell=(r,k)=>r&&r[k]?r[k].g:'-';
+ const text=`ภารกิจนักสืบธาตุ\n${st.name} ${st.no?'เลขที่ '+st.no:''} สาขา${st.branch} ห้อง ${st.room}\n${LV.map((l,i)=>`ด่าน ${i+1} ${l.t}: ก่อน ${cell(st.res[i],'pre')} หลัง ${cell(st.res[i],'post')} /${MAXT[i]} (${starsOf(st.res[i])} ดาว)`).join('\n')}\nรวม ก่อนเรียน ${pre}/${t} หลังเรียน ${post}/${t} พัฒนาการ ${post-pre>=0?'+':''}${post-pre} · ${totalStars()} ดาว · ${dt}`;
+ app.innerHTML=top()+`<div class="cert"><p class="note" style="margin:0">บัตรสรุปผล วิชาวิทยาศาสตร์ · เรื่องตารางธาตุ</p><h2 style="font-size:26px;margin:6px 0 2px">${esc(st.name)}</h2><p class="note" style="margin:0">${st.no?'เลขที่ '+esc(st.no)+' · ':''}สาขา${esc(st.branch)} ห้อง ${esc(st.room||'-')}</p><table><tr><td class="note">ด่าน</td><td class="note">ก่อน</td><td class="note">หลัง</td><td class="note">ดาว</td></tr>${LV.map((l,i)=>`<tr><td>${i+1}. ${l.t}</td><td>${cell(st.res[i],'pre')}/${MAXT[i]}</td><td><b>${cell(st.res[i],'post')}/${MAXT[i]}</b></td><td>${starHTML(starsOf(st.res[i]))}</td></tr>`).join('')}</table><div class="cmp"><div><span>ก่อนเรียน</span><b>${pre}/${t}</b></div><div><span>หลังเรียน</span><b>${post}/${t}</b></div><div><span>พัฒนาการ</span><b style="color:var(--ok)">${post-pre>=0?'+':''}${post-pre}</b></div></div><p class="note" style="margin:12px 0 0">ดาวรวม ${totalStars()}/15 · ${dt}</p></div><p class="note" id="pmsg">กดบันทึกเป็น PDF แล้วส่งไฟล์ในห้องเรียน</p><div class="actions" style="display:grid;gap:10px"><button class="btn" id="pdf">บันทึกเป็น PDF</button><button class="btn ghost" id="cp">คัดลอกผล</button><button class="btn ghost" id="mp">กลับแผนที่</button></div>`;
+ document.getElementById('cp').onclick=e=>{navigator.clipboard.writeText(text).then(()=>e.target.textContent='คัดลอกแล้ว').catch(()=>e.target.textContent='คัดลอกไม่ได้ ให้แคปหน้าจอแทน')};
+ document.getElementById('mp').onclick=map;
+ const pb=document.getElementById('pdf'),pm=document.getElementById('pmsg');
+ pb.onclick=async()=>{pb.disabled=true;pb.textContent='กำลังสร้าง PDF…';
+  try{const dl=window.claude&&await window.claude.use('downloads');
+   const blob=await makePDF(pre,post,t,dt);const fname=`ตารางธาตุ-${(st.name.replace(/[^\p{L}\p{M}\p{N} ]/gu,'').trim()||'ผลคะแนน')}.pdf`;
+   if(!dl){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);pm.textContent='ดาวน์โหลด PDF แล้ว ดูในโฟลเดอร์ดาวน์โหลด แล้วส่งไฟล์ในห้องเรียน';return}
+   await dl.save({filename:fname,data:blob});
+   pm.textContent='บันทึกแล้ว ส่งไฟล์ PDF นี้ในห้องเรียนได้เลย'}
+  catch(e){pm.textContent=e&&e.code==='declined'?'ยกเลิกการบันทึก กดใหม่ได้':e&&e.code==='host_unavailable'?'แอปนี้บันทึกไฟล์ไม่ได้ ให้เปิดในเบราว์เซอร์ หรือแคปหน้าจอแทน':'บันทึกไม่สำเร็จ ลองอีกครั้ง หรือแคปหน้าจอแทน'}
+  finally{pb.disabled=false;pb.textContent='บันทึกเป็น PDF'}};
+ scrollTo(0,0);
+}
+
+/* draw the result card on an A4 canvas, wrap it as a one-page PDF */
+async function makePDF(pre,post,t,dt){
+ try{await Promise.all(['600 40px Kanit','500 40px Kanit','400 20px Sarabun','600 20px Sarabun'].map(f=>document.fonts.load(f,'ก')))}catch(e){}
+ const W=1240,H=1754,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+ const K='Kanit, sans-serif',S='Sarabun, sans-serif',ink='#151a33',mut='#5b6280',pri='#2a3a9c',line='#dde0ec';
+ x.fillStyle='#fff';x.fillRect(0,0,W,H);
+ x.fillStyle=pri;x.fillRect(0,0,W,250);
+ const cols=['#e2594f','#f2994a','#5b9be6','#a07ad9','#3fb07a','#f2c94c','#e98fc2'];
+ for(let i=0;i<18;i++){x.fillStyle=cols[i%7];x.globalAlpha=.9;x.fillRect(100+i*58,200,50,50)}x.globalAlpha=1;
+ x.fillStyle='#fff';x.font=`600 64px ${K}`;x.fillText('ภารกิจนักสืบธาตุ',100,120);
+ x.font=`400 30px ${S}`;x.fillText('บัตรสรุปผล วิชาวิทยาศาสตร์ เรื่องตารางธาตุ',100,170);
+ x.fillStyle=ink;x.font=`600 54px ${K}`;x.fillText(st.name,100,380);
+ x.fillStyle=mut;x.font=`400 32px ${S}`;x.fillText(`${st.no?'เลขที่ '+st.no+'   ':''}สาขา${st.branch}   ห้อง ${st.room||'-'}`,100,435);
+ x.fillText(dt,100,485);
+ let y=590;x.fillStyle=mut;x.font=`600 28px ${S}`;x.fillText('ด่าน',100,y);x.textAlign='right';x.fillText('ก่อนเรียน',720,y);x.fillText('หลังเรียน',920,y);x.fillText('ดาว',1140,y);x.textAlign='left';
+ y+=24;x.fillStyle=ink;x.fillRect(100,y,1040,3);
+ LV.forEach((l,i)=>{y+=100;const r=st.res[i],n=starsOf(r);
+  x.fillStyle=ink;x.font=`400 34px ${S}`;x.fillText(`${i+1}. ${l.t}`,100,y);
+  x.textAlign='right';x.font=`400 38px ${K}`;x.fillStyle=mut;x.fillText(r&&r.pre?`${r.pre.g}/${MAXT[i]}`:'-',720,y);
+  x.fillStyle=ink;x.font=`600 38px ${K}`;x.fillText(r&&r.post?`${r.post.g}/${MAXT[i]}`:'-',920,y);
+  x.font=`400 44px ${S}`;for(let k=0;k<3;k++){x.fillStyle=k<n?'#f2b00a':line;x.fillText('★',1140-(2-k)*52,y)}
+  x.textAlign='left';x.fillStyle=line;x.fillRect(100,y+34,1040,2)});
+ y+=130;x.fillStyle='#eef1fb';x.fillRect(100,y,1040,230);
+ x.fillStyle=mut;x.font=`400 30px ${S}`;x.fillText('ก่อนเรียน',140,y+66);x.fillText('หลังเรียน',490,y+66);x.fillText('พัฒนาการ',840,y+66);
+ x.fillStyle=mut;x.font=`600 80px ${K}`;x.fillText(`${pre}/${t}`,140,y+170);
+ x.fillStyle=pri;x.fillText(`${post}/${t}`,490,y+170);
+ x.fillStyle='#1f9d55';x.fillText(`${post-pre>=0?'+':''}${post-pre}`,840,y+170);
+ x.fillStyle=mut;x.font=`400 28px ${S}`;x.fillText(`ดาวรวม ${totalStars()}/15`,100,y+290);
+ x.fillStyle=mut;x.font=`400 26px ${S}`;x.fillText('ลงชื่อครูผู้สอน ......................................................',100,H-160);
+ const jpg=new Uint8Array(await (await new Promise(r=>cv.toBlob(r,'image/jpeg',.92))).arrayBuffer());
+ const enc=new TextEncoder(),parts=[],off=[];let len=0;
+ const put=d=>{const b=typeof d==='string'?enc.encode(d):d;parts.push(b);len+=b.length};
+ const obj=(n,body,stream)=>{off[n]=len;put(`${n} 0 obj\n${body}\n`);if(stream){put('stream\n');put(stream);put('\nendstream\n')}put('endobj\n')};
+ const cs='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+ put('%PDF-1.4\n');
+ obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+ obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+ obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
+ obj(4,`<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`,jpg);
+ obj(5,`<< /Length ${cs.length} >>`,enc.encode(cs));
+ const xr=len;put(`xref\n0 6\n0000000000 65535 f \n${[1,2,3,4,5].map(n=>String(off[n]).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
+ return new Blob(parts,{type:'application/pdf'});
+}
+
+st.name&&st.branch&&st.room?map():start();
+}
+</script>
+</body>
+</html>
